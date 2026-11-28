@@ -1,160 +1,348 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Renpet Smart Irrigation</title>
-  <style>
-    /* ---------- Design tokens ---------- */
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-border: #334155;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --blue: #38bdf8;
-      --green: #10b981;
-      --red: #f87171;
-      --amber: #fbbf24;
-      --radius: 16px;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
-      min-height: 100vh;
-      line-height: 1.5;
-    }
-    .container { max-width: 1000px; margin: 0 auto; padding: 20px 16px 48px; }
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Renpet Smart Irrigation</title>
+    <style>
+        /* ---------- Design tokens ---------- */
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --card-border: #334155;
+            --text: #e2e8f0;
+            --muted: #94a3b8;
+            --blue: #38bdf8;
+            --green: #10b981;
+            --red: #f87171;
+            --amber: #fbbf24;
+            --radius: 16px;
+        }
 
-    /* ---------- Header ---------- */
-    header {
-      display: flex; flex-wrap: wrap; gap: 12px;
-      align-items: center; justify-content: space-between;
-      margin-bottom: 24px;
-    }
-    h1 { font-size: 1.5rem; display: flex; align-items: center; gap: 10px; }
-    h1 span.dot {
-      width: 12px; height: 12px; border-radius: 50%;
-      background: var(--green); box-shadow: 0 0 10px var(--green);
-    }
-    h1 span.dot.offline { background: var(--red); box-shadow: 0 0 10px var(--red); }
-    .node-picker { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .9rem; }
-    select, input[type="text"] {
-      background: var(--bg); color: var(--text);
-      border: 1px solid var(--card-border); border-radius: 10px;
-      padding: 10px 14px; font-size: 1rem; outline: none;
-    }
-    select:focus, input[type="text"]:focus { border-color: var(--blue); }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-    /* ---------- Cards ---------- */
-    .grid {
-      display: grid; gap: 16px;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      margin-bottom: 24px;
-    }
-    .card {
-      background: var(--card); border: 1px solid var(--card-border);
-      border-radius: var(--radius); padding: 20px;
-    }
-    .card .label { color: var(--muted); font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; }
-    .card .value { font-size: 2.4rem; font-weight: 700; margin: 6px 0 2px; }
-    .card .sub { color: var(--muted); font-size: .9rem; }
-    .v-blue { color: var(--blue); }
-    .v-green { color: var(--green); }
-    .v-amber { color: var(--amber); }
-    .bar { height: 6px; background: var(--bg); border-radius: 4px; margin-top: 12px; overflow: hidden; }
-    .bar > div { height: 100%; width: 0; background: var(--blue); transition: width .6s ease; }
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+            min-height: 100vh;
+            line-height: 1.5;
+        }
 
-    /* ---------- AI section ---------- */
-    .panel h2 { font-size: 1.15rem; margin-bottom: 4px; }
-    .panel p.desc { color: var(--muted); font-size: .9rem; margin-bottom: 16px; }
-    .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-    .row input { flex: 1 1 240px; }
-    button {
-      border: none; border-radius: 10px; padding: 10px 18px;
-      font-size: 1rem; font-weight: 600; cursor: pointer;
-      transition: opacity .2s, transform .1s;
-    }
-    button:active { transform: scale(.97); }
-    button:disabled { opacity: .5; cursor: not-allowed; }
-    .btn-primary { background: var(--green); color: #052e22; }
-    .btn-secondary { background: transparent; color: var(--blue); border: 1px solid var(--blue); }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 20px 16px 48px;
+        }
 
-    /* ---------- Status bar ---------- */
-    #status {
-      margin-top: 8px; padding: 14px 16px; border-radius: 12px;
-      background: var(--bg); border-left: 4px solid var(--card-border);
-      font-size: .95rem;
-    }
-    #status.ok { border-left-color: var(--green); }
-    #status.err { border-left-color: var(--red); }
-    #status.busy { border-left-color: var(--blue); }
-    .badge {
-      display: inline-block; padding: 2px 10px; border-radius: 999px;
-      font-size: .75rem; font-weight: 700; margin-inline-end: 8px;
-    }
-    .badge.dataset { background: rgba(16,185,129,.15); color: var(--green); }
-    .badge.ai { background: rgba(56,189,248,.15); color: var(--blue); }
-    .badge.ai-nosearch { background: rgba(251,191,36,.15); color: var(--amber); }
-    .params { margin-top: 8px; color: var(--muted); }
-    .params b { color: var(--text); }
-    .tip { margin-top: 8px; }
+        /* ---------- Header ---------- */
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
 
-    footer { text-align: center; color: var(--muted); font-size: .8rem; margin-top: 32px; }
-  </style>
+        h1 {
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+            h1 span.dot {
+                width: 12px;
+                height: 12px;
+                border-radius: 50%;
+                background: var(--green);
+                box-shadow: 0 0 10px var(--green);
+            }
+
+                h1 span.dot.offline {
+                    background: var(--red);
+                    box-shadow: 0 0 10px var(--red);
+                }
+
+        .node-picker {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: .9rem;
+        }
+
+        select, input[type="text"] {
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+            select:focus, input[type="text"]:focus {
+                border-color: var(--blue);
+            }
+
+        /* ---------- Cards ---------- */
+        .grid {
+            display: grid;
+            gap: 16px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: var(--radius);
+            padding: 20px;
+            transition: border-color .3s, box-shadow .3s;
+        }
+
+            .card.active-pump {
+                border-color: var(--blue);
+                box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+            }
+
+            .card.dry-alert {
+                border-color: var(--red);
+            }
+
+            .card .label {
+                color: var(--muted);
+                font-size: .8rem;
+                text-transform: uppercase;
+                letter-spacing: .06em;
+            }
+
+            .card .value {
+                font-size: 2.2rem;
+                font-weight: 700;
+                margin: 6px 0 2px;
+            }
+
+            .card .sub {
+                color: var(--muted);
+                font-size: .9rem;
+            }
+
+        .v-blue {
+            color: var(--blue);
+        }
+
+        .v-green {
+            color: var(--green);
+        }
+
+        .v-amber {
+            color: var(--amber);
+        }
+
+        .v-red {
+            color: var(--red);
+        }
+
+        .bar {
+            height: 6px;
+            background: var(--bg);
+            border-radius: 4px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+            .bar > div {
+                height: 100%;
+                width: 0;
+                background: var(--blue);
+                transition: width .6s ease, background .3s;
+            }
+
+        /* ---------- AI section ---------- */
+        .panel h2 {
+            font-size: 1.15rem;
+            margin-bottom: 4px;
+        }
+
+        .panel p.desc {
+            color: var(--muted);
+            font-size: .9rem;
+            margin-bottom: 16px;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+            .row input {
+                flex: 1 1 240px;
+            }
+
+        button {
+            border: none;
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity .2s, transform .1s;
+        }
+
+            button:active {
+                transform: scale(.97);
+            }
+
+            button:disabled {
+                opacity: .5;
+                cursor: not-allowed;
+            }
+
+        .btn-primary {
+            background: var(--green);
+            color: #052e22;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: var(--blue);
+            border: 1px solid var(--blue);
+        }
+
+        /* ---------- Status bar ---------- */
+        #status {
+            margin-top: 8px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            background: var(--bg);
+            border-left: 4px solid var(--card-border);
+            font-size: .95rem;
+        }
+
+            #status.ok {
+                border-left-color: var(--green);
+            }
+
+            #status.err {
+                border-left-color: var(--red);
+            }
+
+            #status.busy {
+                border-left-color: var(--blue);
+            }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            font-size: .75rem;
+            font-weight: 700;
+            margin-inline-end: 8px;
+        }
+
+            .badge.dataset {
+                background: rgba(16,185,129,.15);
+                color: var(--green);
+            }
+
+            .badge.ai {
+                background: rgba(56,189,248,.15);
+                color: var(--blue);
+            }
+
+            .badge.ai-nosearch {
+                background: rgba(251,191,36,.15);
+                color: var(--amber);
+            }
+
+        .params {
+            margin-top: 8px;
+            color: var(--muted);
+        }
+
+            .params b {
+                color: var(--text);
+            }
+
+        .tip {
+            margin-top: 8px;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: .8rem;
+            margin-top: 32px;
+        }
+    </style>
 </head>
 <body>
-  <div class="container">
+    <div class="container">
 
-    <!-- Header -->
-    <header>
-      <h1><span class="dot" id="connDot"></span> Renpet Smart Irrigation</h1>
-      <label class="node-picker">
-        Node
-        <select id="deviceSelect">
-          <option value="pot_01">pot_01</option>
-          <option value="pot_02">pot_02</option>
-        </select>
-      </label>
-    </header>
+        <!-- Header -->
+        <header>
+            <h1><span class="dot" id="connDot"></span> Renpet Smart Irrigation</h1>
+            <label class="node-picker">
+                Node
+                <select id="deviceSelect">
+                    <option value="pot_01">pot_01</option>
+                    <option value="pot_02">pot_02</option>
+                </select>
+            </label>
+        </header>
 
-    <!-- Live telemetry -->
-    <section class="grid">
-      <div class="card">
-        <div class="label">Soil Moisture</div>
-        <div class="value v-blue"><span id="moisture">--</span>%</div>
-        <div class="sub">Target Min: <span id="minMoisture">--</span>%</div>
-        <div class="bar"><div id="moistureBar"></div></div>
-      </div>
-      <div class="card">
-        <div class="label">Temperature</div>
-        <div class="value v-amber"><span id="temp">--</span>°C</div>
-        <div class="sub">Ambient (live)</div>
-      </div>
-      <div class="card">
-        <div class="label">Active Plant</div>
-        <div class="value v-green" id="seedName" style="font-size:1.8rem;margin-top:14px">--</div>
-        <div class="sub">Pump Duration: <span id="pumpSeconds">--</span>s</div>
-      </div>
-    </section>
+        <!-- Live telemetry -->
+        <section class="grid">
+            <div class="card" id="moistureCard">
+                <div class="label">Soil Moisture</div>
+                <div class="value v-blue"><span id="moisture">--</span>%</div>
+                <div class="sub">Target Min: <span id="minMoisture">--</span>% · <span id="soilCondition">Checking...</span></div>
+                <div class="bar"><div id="moistureBar"></div></div>
+            </div>
 
-    <!-- AI generator -->
-    <section class="card panel">
-      <h2>AI Seed Template Generator</h2>
-      <p class="desc">Type any plant or seed (English or Arabic). Known plants load instantly; new ones are researched with Gemini + Google Search, then cached.</p>
-      <div class="row">
-        <input type="text" id="plantInput" placeholder="e.g. Tomato, Lavender, نعناع" dir="auto" />
-        <button class="btn-primary" id="generateBtn">Generate &amp; Sync</button>
-        <button class="btn-secondary" id="waterBtn">Trigger Manual Watering Pulse</button>
-      </div>
-      <div id="status">Ready. Choose a plant to configure the selected pot.</div>
-    </section>
+            <div class="card" id="pumpCard">
+                <div class="label">Pump &amp; Water Flow</div>
+                <div class="value v-green" id="pumpStateText" style="font-size:1.5rem;margin-top:14px">IDLE</div>
+                <div class="sub" id="pumpSubText">Waiting for dry soil</div>
+            </div>
 
-    <footer>Renpet · ESP32 + Firebase Realtime Database + Gemini</footer>
-  </div>
+            <div class="card">
+                <div class="label">Temperature</div>
+                <div class="value v-amber"><span id="temp">--</span>°C</div>
+                <div class="sub">Ambient (live)</div>
+            </div>
 
-  <script src="app.js"></script>
+            <div class="card">
+                <div class="label">Active Plant</div>
+                <div class="value v-green" id="seedName" style="font-size:1.6rem;margin-top:14px">--</div>
+                <div class="sub">Pump Duration: <span id="pumpSeconds">--</span>s</div>
+            </div>
+        </section>
+
+        <!-- AI generator -->
+        <section class="card panel">
+            <h2>AI Seed Template Generator</h2>
+            <p class="desc">Type any plant or seed (English or Arabic). Known plants load instantly; new ones are researched with Gemini + Google Search, then cached.</p>
+            <div class="row">
+                <input type="text" id="plantInput" placeholder="e.g. Tomato, Lavender, نعناع" dir="auto" />
+                <button class="btn-primary" id="generateBtn">Generate &amp; Sync</button>
+                <button class="btn-secondary" id="waterBtn">Trigger Manual Watering Pulse</button>
+            </div>
+            <div id="status">Ready. Choose a plant to configure the selected pot.</div>
+        </section>
+
+        <footer>Renpet · ESP32 + Firebase Realtime Database + Gemini</footer>
+    </div>
+
+    <script src="app.js"></script>
 </body>
 </html>
